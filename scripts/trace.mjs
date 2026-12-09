@@ -14,6 +14,7 @@ import {renderRouteHtml} from './route-report-html.mjs';
 import {uiTargets} from './ui-trial.mjs';
 import {checkQuotes} from './check-quotes.mjs';
 import {integrateFillFlags,parseIntegrateField,reviewIntegrateFields} from './integrate-fields.mjs';
+import {scanCli} from './scan-literals.mjs';
 import {trialGate,preflight,resolveScope,scopeNotes,scopeLine,pendingText,answersFrom,ownerAsks,relayText,capLabel,parseCapability} from './preflight.mjs';
 // Dogfood ext round: the step hints say 超出範圍 etc. in Chinese, so --unknown accepts the Chinese class labels too.
 const UNKNOWN_CLASS_ZH={'沒去跑':'not-run','沒跑':'not-run','未試跑':'not-run','由模型決定':'model-choice','單次異常':'one-off','資料沒了':'evidence-lost','要負責人判斷':'owner-only','負責人判斷':'owner-only','範圍或授權外':'out-of-scope','超出範圍':'out-of-scope'};
@@ -237,7 +238,7 @@ export function exportIntegrate(c){
 }
 export function traceHelp(){
  return [
-  '用法：node scripts/trace.mjs <route|wired|route-report|preflight|answer|start|fill|fix|next|status|report|export-integrate> [參數]；--help 顯示本說明。',
+  '用法：node scripts/trace.mjs <route|wired|route-report|preflight|answer|start|fill|fix|next|status|report|export-integrate> [參數]；--help 顯示本說明；寫死值掃描 scan 見 scan --help。',
   '用途路線：route --root <repo> --question "一句用途" --out <路線.json> [--html 報告] [--entry bin:名稱|library|檔] [--trial [--run "node bin/x {input}"] [--no-ui-trial] [--ui-keep 資料夾]] [--preflight 答覆.json] [--target 要接進的系統 [--target-name 名稱]]；',
   '  功能接好沒：wired --from 檔:函式 --to 函式；改寫答案：route-report --route <路線.json> --out <報告.html> --answer "…"。',
   '數字出處核對：check-quotes [--root 資料夾] [--map OS=/repo,WL=/repo] 草稿.md …（每個數字與單位對回引用的 檔:行）。',  '開卡前三步：preflight --root <repo> --out <問題.json> [--paths 目錄,檔] [--mode 情境]，把印出的問題原文轉給負責人；',
@@ -275,7 +276,8 @@ export function traceOutput(c,command,file,books=playbooks){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
  const [command,...args]=process.argv.slice(2),get=k=>args.includes(k)?args[args.indexOf(k)+1]:undefined;
- if(command==='--help'||args.includes('--help'))console.log(traceHelp());
+ if(command==='scan')process.exitCode=await scanCli(args);// standalone read-only literal scan; handles its own --help
+ else if(command==='--help'||args.includes('--help'))console.log(traceHelp());
  else if(command==='check-quotes'){
   // numbers / units quoted from docs, checked against the cited file:line (see scripts/check-quotes.mjs)
   const map={};for(const kv of (get('--map')??'').split(',').filter(Boolean)){const [k,v]=kv.split('=');map[k]=path.resolve(v);}if(get('--root'))map['']=path.resolve(get('--root'));

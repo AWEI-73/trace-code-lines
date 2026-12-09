@@ -2,6 +2,7 @@
 
 ## 未發行
 
+- 新增獨立子命令 `scan`：`trace.mjs scan --root <repo> --out <結果.json>` 唯讀、不用模型，輸出 trace-scan/1（寫死值的數字、網址、路徑、人話、陣列、具名常數，附脈絡與 `MVP-FIXED` 標記）。只報事實；沿用語法樹載入器，沒有就退回文字比對並寫入 limits。格式見 [scan](scan.md)。
 - 接入卡可填有來源的領域規則與相容性釘選，以及結構化路由和排除條件。新增欄位會顯示在鏈卡和 HTML，可用 `trace.mjs export-integrate` 匯出交接 JSON。格式見 [接入分診](integrate.md#領域知識轉接釘選與路由)。
 
 ## 1.38.0-rc.5 (2026-11-21，測試中)：未知類別填錯當場說
