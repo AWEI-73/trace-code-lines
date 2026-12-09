@@ -25,6 +25,8 @@ node scripts/trace.mjs status --card <卡片.json>
 
 想知道某工具怎麼用、能不能接進自己的系統（JS/TS/Python）：`route`；只確認功能有沒有接好：`wired`；草稿引用的數字對回原文：`check-quotes`。用法與能力邊界見 [用途路線](references/route.md)。
 
+要一份寫死值（數字、網址、路徑、人話、常數）的事實清單：`node scripts/trace.mjs scan --root <repo> --out <結果.json>`；唯讀、不走步進器、只報事實，格式見 [scan](references/scan.md)。
+
 接入或要試跑時，先 `preflight`，再 `answer --agent-defaults`：讀檔、寫檔、跑其他程式與隔離試跑由 agent 依預設答，只有連外網、花錢、真帳號、機密、讓模型下系統指令才問負責人。`--trial` 只在答覆准了試跑、而且建得出網路隔離時才跑，否則一律不跑並寫明原因。
 
 一鍵填卡：`node scripts/trace.mjs fill --card <卡> --step <n> --note "說明" --anchor "檔:行:文字"`；可重複錨點，跳步加 `--skip`，寫回即核對並印下一步。

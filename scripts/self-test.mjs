@@ -64,6 +64,7 @@ import {attachInferenceLayer,inferenceIdentity,gapIdentity,legacyGapIdentity} fr
 import {normalizeGap,gapList} from './gap-shape.mjs';
 import {toolVersion} from './derive-map.mjs';
 import {discoverEntries,tableTools} from './discover-entries.mjs';
+import {scanLiterals} from './scan-literals.mjs';
 
 if(process.argv.length===3&&process.argv[2]==='--help'){console.log('Usage: node self-test.mjs (equal external TEMP/TMP required)');process.exit(0);}
 process.on('uncaughtException',e=>{console.error(process.env.TRACE_TEST_STACK?e.stack:e.message);process.exitCode=1;});
@@ -568,7 +569,7 @@ try {
   assert.equal(g52.length,4);assert(g52.every(e=>e.targets.length===1&&e.occurrences>1));assert.equal(new Set(g52.map(e=>JSON.stringify([e.path,e.kind,e.targets[0]]))).size,4);assert(g52.every(e=>e.sites.reduce((n,s)=>n+s.occurrences,0)===e.occurrences));
   newChecks.push('G52 real PEP 562 repeated export targets deduplicate with occurrence counts');
   newChecks.push(...await g7Checks(root),...g8Checks(root),...g9Checks(root),...g10Checks(root),...g11Checks(root),...integrateHandoffChecks(root));
-  const addedChecks=[...p4Checks(root),...g360Checks(root),...g350Checks(root),...g340Checks(root),...g370Checks(root),...await g380Checks(root),...await g390Checks(root),...await g400Checks(root),...await g410Checks(root),...await g420Checks(root),...await g430Checks(root),...await g440Checks(root),...await g450Checks(root),...newChecks,...await runOnceChecks(join(root,'run-once')),...await instrumentChecks(join(root,'instrument')),...languageChecks(join(root,'languages')),...evidenceChecks(join(root,'evidence')),'record-census route-skeletons trace-one-job coverage-reconcile contracts',...await skill8Checks(join(root,'skill8')),...await g240Checks(root),...await g250Checks(root),...await g290Checks(root)];
+  const addedChecks=[...p4Checks(root),...g360Checks(root),...g350Checks(root),...g340Checks(root),...g370Checks(root),...await g380Checks(root),...await g390Checks(root),...await g400Checks(root),...await g410Checks(root),...await g420Checks(root),...await g430Checks(root),...await g440Checks(root),...await g450Checks(root),...newChecks,...await scanLiteralChecks(root),...await runOnceChecks(join(root,'run-once')),...await instrumentChecks(join(root,'instrument')),...languageChecks(join(root,'languages')),...evidenceChecks(join(root,'evidence')),'record-census route-skeletons trace-one-job coverage-reconcile contracts',...await skill8Checks(join(root,'skill8')),...await g240Checks(root),...await g250Checks(root),...await g290Checks(root)];
   console.log(JSON.stringify({status:'PASS',synthetic:true,checks:['static closure cycle and JSON','missing/package/escape gaps','calibration set rejection','file populations','record populations and versions','JSON and JSONL','route skeletons','join success and failure','coverage a/b/c loaded-only non-V8','endpoint witness and rename',...addedChecks]}));
 } finally {
   const resolvedRoot=resolve(root),resolvedTemp=resolve(temp);
@@ -1861,7 +1862,7 @@ function g210Checks(root){
  check('check card bounds declaration lists without losing raw JSON records',()=>{const c=buildCard({root,declarations:[]});c.declarations=rows.map(r=>({id:r.id,status:'UNKNOWN',category:'MISSING_SIDE',implemented:{anchor:{file:r.cause.file,line:1}}}));const before=JSON.stringify(c),h=renderCardSection(c),md=renderCardMarkdown(c);assert.equal((h.match(/class="display-group"/g)||[]).length,20);assert(!h.includes('f99.mjs'));assert(!md.includes('f99.mjs'));assert.equal(JSON.stringify(c),before);});
  check('health caps all rendered issue and limitation populations',()=>{const r=make({});r.limitations=rows.map(x=>({file:x.cause.file,line:1,category:'limitation',reason:'MISSING'}));const before=JSON.stringify(r),h=renderHealth(r);assert.equal((h.match(/class="display-group"/g)||[]).length,26);assert(!h.includes('f99.mjs'));assert.equal(JSON.stringify(r),before);});
  check('check-card unknown subcategories distinguish missing sides from bad anchors',()=>{const rows=[{category:'UNKNOWN',status:'UNKNOWN',declared:{status:'UNKNOWN',reason:'MISSING_SIDE'},implemented:{status:'PASS'}},{category:'UNKNOWN',status:'UNKNOWN',declared:{status:'UNKNOWN',anchor:{status:'FAIL'}},implemented:{status:'PASS'}}];const d=displayGroups(rows);assert.equal(d.groups,2);assert.equal(Object.keys(d.categories[0].needs).length,2);});
- const publicCLIs=['boundary','boundary-stub','capture-card','check-card','classify-records','coverage-reconcile','derive-map','discover-entries','export-profile','gap-reconcile','inspect-repo','instrument','language-self-test','reach','record-census','removal-trial','report','route-map','route-skeletons','run-once','scan-empty-catch','self-test','trace-one-job','version-chain','water-source'];
+ const publicCLIs=['boundary','boundary-stub','capture-card','check-card','classify-records','coverage-reconcile','derive-map','discover-entries','export-profile','gap-reconcile','inspect-repo','instrument','language-self-test','reach','record-census','removal-trial','report','route-map','route-skeletons','run-once','scan-empty-catch','scan-literals','self-test','trace-one-job','version-chain','water-source'];
  for(const name of publicCLIs)check('CLI help exits zero without configuration: '+name,()=>{const r=spawnSync(process.execPath,[fileURLToPath(new URL('./'+name+'.mjs',import.meta.url)),'--help'],{encoding:'utf8'});assert.equal(r.status,0,name+': '+r.stderr);assert.match(r.stdout,/Usage:/);assert.equal(r.stderr,'');});
  return checks;
 }
@@ -3246,6 +3247,77 @@ s.listen(0,'127.0.0.1',()=>console.log('  Local: http://localhost:'+s.address().
    const u=runUiTrial(ui,um);assert.equal(u.ran,false);assert(u.skipped);assert.equal(trialStats.spawned,before);}
   finally{if(old===undefined)delete process.env.TCL_TEST_NO_UNSHARE;else process.env.TCL_TEST_NO_UNSHARE=old;}
   if(netIsolation()){const t=runTrial(sp,{run:'python3 -m sqlfmt {input}',question:'排版'});assert(t.ran&&t.network==='off');assert(trialStats.spawned>before);}
+ });
+ return checks;
+}
+
+// scan (trace-scan/1): literal-fact scan. Fixtures are synthetic; assertions hold for both tree-sitter and the lexical fallback unless gated on r.parser.
+async function scanLiteralChecks(root){
+ const checks=[],area=join(root,'scan-literals'),repo=join(area,'repo'),plain=join(area,'plain');
+ const put=(base,p,s)=>{const f=join(base,p);fs.mkdirSync(join(f,'..'),{recursive:true});fs.writeFileSync(f,s,'utf8');};
+ const git=(...a)=>{const r=spawnSync('git',['-C',repo,'-c','user.name=Fixture','-c','user.email=fixture.invalid','-c','commit.gpgsign=false',...a],{encoding:'utf8',windowsHide:true});assert.equal(r.status,0,r.stderr);return r.stdout.trim();};
+ const app="import {x} from './relative/path/to/module here';\nexport const MAX_RETRY = 5;\nconst o = {'object key with words': 42, plain: 0};\ntype Mode = 'mode one two three';\nconsole.log('starting the server now', 8080);\nfunction f(){ throw new Error('something went wrong here'); }\nconst link = 'https://example.com/a', file = 'C:/data/in.csv', home = '/usr/local/bin';\nconst ids = [11, 22, 33];\nconst flag = 1, off = -1, none = 0, big = 3600; // MVP-FIXED\n";
+ put(repo,'src/app.ts',app);
+ put(repo,'src/tool.py','"""Module docstring with many words."""\nimport os\nMAX_ITEMS = 25\ndef run():\n    """Docstring for run has words."""\n    print("running the batch job", 7)\n    raise ValueError("bad input was given")\nCONFIG = {"alpha beta gamma": 3.5}\n__all__ = ["one", "two", "three"]\n');
+ put(repo,'web/index.html','<html><head><style>.x{width:99px}</style></head><body>\n<h1>Dashboard Overview</h1>\n<input placeholder="Search the catalog" class="a b c d">\n<script>const LIMIT = 500;</script>\n</body></html>\n');
+ put(repo,'tests/a.test.ts','const n = 12345;\n');put(repo,'src/test_x.py','N = 54321\n');put(repo,'dist/bundle.js','const n = 11111;\n');put(repo,'src/x.min.js','const n = 22222;\n');
+ put(repo,'vendor/lib.js','const n = 33333;\n');put(repo,'node_modules/pkg/index.js','const n = 44444;\n');put(repo,'README.md','# 55555 words in a row\n');put(repo,'data.json','{"n":66666}\n');
+ git('init','-q');git('config','core.autocrlf','false');git('add','-A');git('commit','-q','-m','scan fixture');
+ const head=git('rev-parse','HEAD');
+ const find=(r,file,kind,value)=>r.sections.literals.items.filter(i=>i.file===file&&i.kind===kind&&(value===undefined||i.value===value));
+ const r=await scanLiterals(repo),lit=r.sections.literals,check=(name,fn)=>{fn();checks.push('scan '+name);};
+ check('TS/JS: kinds, context, named-constant instead of inner number, no 0/1/-1, keys, imports',()=>{
+  assert.equal(find(r,'src/app.ts','named-constant','MAX_RETRY = 5').length,1);assert.equal(find(r,'src/app.ts','number','5').length,0);
+  assert.equal(find(r,'src/app.ts','number','42').length,1);assert.equal(find(r,'src/app.ts','number','8080')[0].context,'log');
+  assert.equal(find(r,'src/app.ts','text','something went wrong here')[0].context,'error');assert.equal(find(r,'src/app.ts','text','starting the server now')[0].context,'log');
+  assert.equal(find(r,'src/app.ts','url').length,1);assert.equal(find(r,'src/app.ts','path').length,2);
+  assert.equal(find(r,'src/app.ts','data-array','[11, 22, 33]').length,1);assert.equal(find(r,'src/app.ts','number','11').length,0);
+  for(const v of ['0','1','-1'])assert.equal(find(r,'src/app.ts','number',v).length,0,v);
+  assert(!lit.items.some(i=>i.file==='src/app.ts'&&/object key with words|relative\/path/.test(i.value)));
+  if(r.sections.literals.summary.parser==='tree-sitter')assert.equal(find(r,'src/app.ts','text','mode one two three').length,0);// type position
+ });
+ check('Python: docstrings, dict keys, __all__ and imports are not reported; named-constant, log and raise context',()=>{
+  assert.equal(find(r,'src/tool.py','named-constant','MAX_ITEMS = 25').length,1);assert.equal(find(r,'src/tool.py','number','7')[0].context,'log');
+  assert.equal(find(r,'src/tool.py','text','bad input was given')[0].context,'error');assert.equal(find(r,'src/tool.py','number','3.5').length,1);
+  assert.equal(lit.items.filter(i=>i.file==='src/tool.py').length,5);
+ });
+ check('HTML: visible text and placeholder, script body scanned, style skipped',()=>{
+  assert.equal(find(r,'web/index.html','text','Dashboard Overview')[0].context,'ui');assert.equal(find(r,'web/index.html','text','Search the catalog').length,1);
+  const c=find(r,'web/index.html','named-constant','LIMIT = 500');assert.equal(c.length,1);assert.equal(c[0].line,4);
+  assert.equal(lit.items.filter(i=>i.file==='web/index.html').length,3);
+ });
+ check('skipped counts and the scan counts add up; summary matches items',()=>{
+  assert.deepEqual(lit.summary.skipped,{test:2,generated:2,vendor:2,unsupported:2});assert.equal(lit.summary.filesScanned,3);
+  assert.equal(lit.summary.items,lit.items.length);assert.equal(Object.values(lit.summary.byKind).reduce((a,b)=>a+b,0),lit.items.length);
+  assert.equal(lit.summary.tagged,lit.items.filter(i=>i.tagged).length);assert.equal(lit.items.filter(i=>i.tagged).map(i=>i.value).join(),'3600');
+ });
+ const before=r.sections.literals.items.filter(i=>i.file==='src/app.ts');
+ put(repo,'src/app.ts','\n\n\n'+app);
+ const dirtyScan=await scanLiterals(repo),shifted=dirtyScan.sections.literals.items.filter(i=>i.file==='src/app.ts');
+ check('key ignores the line number; commit and dirty follow git',()=>{
+  assert.equal(before.length,shifted.length);assert.deepEqual(before.map(i=>i.key),shifted.map(i=>i.key));assert(before.every((i,n)=>shifted[n].line===i.line+3));
+  assert.equal(r.target.commit,head);assert.equal(r.target.dirty,false);assert.equal(dirtyScan.target.dirty,true);
+ });
+ put(repo,'src/app.ts',app);
+ const fb=await scanLiterals(repo,{ast:{ok:false,reason:'forced for test'}});
+ check('lexical fallback: parser regex, limits say so, same core facts',()=>{
+  assert.equal(fb.sections.literals.summary.parser,'regex');assert(fb.sections.literals.limits.some(l=>/lexical fallback/.test(l)));
+  for(const [f,k,v] of [['src/app.ts','named-constant','MAX_RETRY = 5'],['src/app.ts','number','8080'],['src/app.ts','data-array','[11, 22, 33]'],['src/tool.py','named-constant','MAX_ITEMS = 25'],['src/tool.py','text','bad input was given']])assert.equal(find(fb,f,k,v).length,1,f+' '+v);
+  assert.equal(fb.sections.literals.items.filter(i=>i.file==='src/tool.py').length,5);
+ });
+ put(plain,'one.js','const a = 777;\n');
+ check('CLI: trace.mjs scan writes trace-scan/1 with the skill version, refuses an output inside the root, changes nothing, and works outside git',()=>{
+  const cli=fileURLToPath(new URL('./trace.mjs',import.meta.url)),out=join(area,'out.json'),status=git('status','--porcelain');
+  const run=(...a)=>spawnSync(process.execPath,[cli,'scan',...a],{encoding:'utf8',windowsHide:true});
+  let p=run('--root',repo,'--out',out);assert.equal(p.status,0,p.stderr);const j=JSON.parse(fs.readFileSync(out,'utf8'));
+  assert.equal(j.schema,'trace-scan/1');assert.deepEqual(Object.keys(j),['schema','tool','target','generatedAt','sections']);assert.equal(j.tool.name,'trace-code-lines');
+  assert.equal(j.tool.version,/^\s*version:\s*(\S+)/m.exec(fs.readFileSync(new URL('../SKILL.md',import.meta.url),'utf8'))[1]);assert.equal(j.target.commit,head);
+  assert.deepEqual(Object.keys(j.sections.literals),['summary','items','limits']);
+  assert.deepEqual(Object.keys(j.sections.literals.items[0]),['file','line','kind','context','value','tagged','key']);
+  p=run('--root',repo,'--out',join(repo,'inside.json'));assert.equal(p.status,1);assert(!fs.existsSync(join(repo,'inside.json')));assert.equal(git('status','--porcelain'),status);
+  p=run('--root',plain,'--out',join(area,'plain.json'));assert.equal(p.status,0,p.stderr);const q=JSON.parse(fs.readFileSync(join(area,'plain.json'),'utf8'));
+  assert.equal(q.target.commit,null);assert.equal(q.target.dirty,false);assert.equal(q.sections.literals.items[0].value,'777');
+  assert.equal(run('--root').status,1);
  });
  return checks;
 }
