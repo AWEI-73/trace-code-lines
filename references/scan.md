@@ -9,7 +9,7 @@ node scripts/scan-literals.mjs --help
 
 - `--out` 必須在 `--root` 外；不給 `--out` 則把 JSON 印到標準輸出。成功結束碼 0，參數錯或寫不出為 1。
 - 語法樹：沿用 `ast-graph.mjs` 的載入器（`$TCL_AST_DIR`，再找 skill 自己的 `node_modules`）；沒有就退回文字比對，`summary.parser` 與 `limits` 會寫明。不安裝、不下載。
-- 檔案清單：git 儲存庫用 `git ls-files`（只含已追蹤檔），否則走目錄（略過 `node_modules`、`.git`、`dist`、`build`）。不載入、不執行受查程式。
+- 檔案清單：git 儲存庫用 `git ls-files --cached --others --exclude-standard`（已追蹤＋未追蹤但沒被忽略的檔），否則走目錄（略過 `node_modules`、`.git`、`dist`、`build`）。不載入、不執行受查程式。
 
 ## 輸出（trace-scan/1）
 

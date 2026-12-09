@@ -328,7 +328,7 @@ function scanHtml(src,emit,scanScript){
 function listFiles(root){
  try{
   if(gitRead(root,['rev-parse','--is-inside-work-tree'],{safeDirectory:root}).trim()==='true')
-   return {git:true,files:gitRead(root,['ls-files','-z'],{safeDirectory:root}).split('\0').filter(Boolean)};
+   return {git:true,files:gitRead(root,['ls-files','-z','--cached','--others','--exclude-standard'],{safeDirectory:root}).split('\0').filter(Boolean)};
  }catch{/* not a git repo: walk below */}
  const out=[],skip=new Set(['node_modules','.git','dist','build']);
  const walk=(dir,rel)=>{let es;try{es=fs.readdirSync(dir,{withFileTypes:true});}catch{return;}
@@ -405,7 +405,7 @@ export async function scanLiterals(rootArg,{ast}={}){
   'A named-constant is reported instead of its inner literal; its value reads "NAME = literal", and any number or non-empty string counts, including 0 and 1. The elements of a reported data-array are not reported again.',
   'Only .js .mjs .cjs .jsx .ts .tsx .py .html are scanned; every other tracked file is counted under skipped.unsupported.',
   'HTML is read with a built-in tag tokenizer (no HTML grammar): visible text nodes, placeholder/title/alt/aria-label values, and inline script bodies; <style> and external scripts are not read. Text nodes without a letter or digit, and single characters, are not reported.',
-  git?'Only tracked files are scanned (git ls-files); untracked and ignored files are not read.':'Not a git repository: files were found by a directory walk that skips node_modules, .git, dist and build; target.commit is null.',
+  git?'Tracked and untracked-but-not-ignored files are scanned (git ls-files --cached --others --exclude-standard); ignored files are not read.':'Not a git repository: files were found by a directory walk that skips node_modules, .git, dist and build; target.commit is null.',
  ];
  if(!ast.ok)limits.push('tree-sitter is not installed, so a lexical fallback was used: type positions, JSX text and nested object context are less reliable, and counts may be higher or lower than a syntax-tree scan. ('+ast.reason+')');
  else if(stat.rx)limits.push(stat.rx+' file(s) were read with the lexical fallback instead of tree-sitter'+(stat.pyNoGrammar?' (the Python grammar is not installed)':' (parse failure)')+'.');
