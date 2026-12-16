@@ -1,4 +1,4 @@
-# Trace Code Lines 1.34.0
+# Trace Code Lines 1.38.0-rc.6
 
 [English](#english) · [繁體中文](#traditional-chinese)
 
